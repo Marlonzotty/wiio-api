@@ -79,7 +79,10 @@ function filterOrders(orders, url) {
 export async function handle(req, res) {
   setCors(req, res);
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = url.pathname.replace(/\/+$/, '') || '/';
+  // On Vercel the rewrite in vercel.json hands us the original path as __path,
+  // because req.url points at the function itself.
+  const rawPath = url.searchParams.get('__path');
+  const pathname = (rawPath != null ? `/${rawPath}` : url.pathname).replace(/\/+$/, '') || '/';
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -88,7 +91,7 @@ export async function handle(req, res) {
   if (req.method !== 'GET') {
     return send(res, 405, { error: 'read-only API: only GET is supported' });
   }
-  if (!authorized(req, url)) {
+  if (pathname !== '/health' && !authorized(req, url)) {
     return send(res, 401, { error: 'missing or wrong API key (send X-Api-Key header)' });
   }
 
