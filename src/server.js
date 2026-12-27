@@ -92,6 +92,10 @@ export async function handle(req, res) {
     return send(res, 401, { error: 'missing or wrong API key (send X-Api-Key header)' });
   }
 
+  // ?refresh=1 skips the in-memory cache for this request (the panel's
+  // "atualizar" button uses it) without hammering Wiio on every page load.
+  if (url.searchParams.get('refresh') === '1') service.clearCache();
+
   try {
     if (pathname === '/' || pathname === '/health') {
       return send(res, 200, {
